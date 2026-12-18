@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.2.0",
+  "builtAt": "2026-12-18T16:06:19.515Z",
+  "project": {
+    "name": "小日子 · Koii",
+    "version": "0.1.0",
+    "sw_version": "v17",
+    "git_commit": "1fdc9da"
+  },
+  "frontend": {
+    "provider": "GitHub Pages",
+    "primaryDomain": "cz520.online",
+    "altDomain": "chao3253.github.io/koii",
+    "site_url": "https://cz520.online",
+    "buildDir": "dist",
+    "stack": "React 18 + TypeScript + Vite 5 + Tailwind CSS 3"
+  },
+  "backend": {
+    "provider": "Supabase",
+    "baseUrl": "https://api.cz520.online",
+    "region": "Hong Kong",
+    "stack": "Supabase（Auth + PostgREST + Realtime + Storage）",
+    "database": "PostgreSQL 17",
+    "container": "Docker Compose（单机）",
+    "probeAuth": "/auth/v1/health",
+    "probeRest": "/rest/v1/koii_data?select=user_id&limit=1"
+  },
+  "repository": {
+    "remote": "https://github.com/chao3253/koii",
+    "remoteSource": "manually-maintained",
+    "deployBranch": "gh-pages",
+    "deployCommit": null,
+    "deployCommitSource": "runtime-github-api",
+    "sourceBranch": "master",
+    "sourceCommit": "1fdc9da",
+    "localPath": "koii/"
+  },
+  "environment": {
+    "hosting": "GitHub Pages",
+    "custom_domain": "cz520.online",
+    "api_domain": "api.cz520.online",
+    "runtime": "静态 PWA + Supabase Docker Compose（单机）",
+    "manifestUrl": "https://cz520.online/koii-manifest.json"
+  },
+  "status": {
+    "probeSpec": {
+      "home": {
+        "path": "/",
+        "method": "GET",
+        "expect": [
+          200
+        ]
+      },
+      "sw": {
+        "path": "/sw.js",
+        "method": "GET",
+        "expect": [
+          200
+        ]
+      },
+      "manifest": {
+        "path": "/koii-manifest.json",
+        "method": "GET",
+        "expect": [
+          200
+        ]
+      },
+      "icon": {
+        "path": "/icons/icon.svg",
+        "method": "GET",
+        "expect": [
+          200
+        ]
+      },
+      "auth": {
+        "path": "/auth/v1/health",
+        "method": "GET",
+        "expect": [
+          200
+        ],
+        "host": "backend"
+      },
+      "rest": {
+        "path": "/rest/v1/koii_data?select=user_id&limit=1",
+        "method": "GET",
+        "expect": [
+          200
+        ],
+        "host": "backend",
+        "authMode": "client-injected",
+        "note": "anon key 为公开密钥，由面板在运行时注入 apikey/Authorization 头；其值不写入本清单。若面板无法持有 key，此探针可跳过，仅用 auth 探针判断后端存活。"
+      }
+    },
+    "noStoreHint": "探测前端静态资源时需带 cache: no-store 与时间戳参数，避免 Service Worker 缓存干扰。"
+  },
+  "config": {
+    "supabaseUrl": "https://api.cz520.online",
+    "anonKey": {
+      "status": "configured",
+      "fingerprint": "sha256:5c8c0a6e70f7",
+      "source": ".env.local（gitignore 排除，不入库）"
+    },
+    "serviceRoleKey": {
+      "status": "server-only",
+      "present": true,
+      "note": "仅存在于服务器 .env，前端与清单均不出现。"
+    },
+    "keySafety": "anon key 是设计给前端的公开密钥，安全依赖数据库 RLS 行级隔离；SERVICE_ROLE_KEY 仅服务器持有；GitHub 发布令牌 7 天自然过期、不落盘。",
+    "pat": {
+      "status": "not-stored",
+      "hint": "7 天自然过期"
+    }
+  },
+  "relations": {
+    "story": "前端静态站（cz520.online）由 gh-pages 分支的 dist 产物托管；前端用 anon key 直连香港 Supabase（PostgreSQL + Auth + PostgREST + Realtime + Storage），数据隔离靠 RLS。两人各用独立账号、凭配对码进入同一空间，看到同一份数据。构建时本脚本从 project-meta 单一常量源生成清单写入 public/，随 dist 一起上线；面板读线上清单得到静态信息，并按 status.probeSpec 自行探测当前状态。",
+    "edges": [
+      {
+        "from": "repository",
+        "to": "frontend",
+        "via": "REST blob→tree→commit→ref 推送 dist 到 gh-pages"
+      },
+      {
+        "from": "frontend",
+        "to": "backend",
+        "via": "@supabase/supabase-js + VITE_SUPABASE_URL / ANON_KEY"
+      },
+      {
+        "from": "backend",
+        "to": "frontend",
+        "via": "Realtime 实时推送 + 打开时 pullData 拉取"
+      }
+    ]
+  }
+}
